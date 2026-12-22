@@ -52,6 +52,7 @@ void port_idle_hook(void) { video_idle(); }
 #include <math.h>
 #include <string.h>
 #include "input.h"
+#include "options.h"
 #include "pad.h"
 
 void video_skip_press(void);
@@ -98,4 +99,13 @@ int port_pad_send(int joy, const PadState *st)
     else if (up) v = 0; else if (r) v = 9000; else if (dn) v = 18000; else if (l) v = 27000;
     input_joy_pov(joy, 0, v);           /* (the game never reads it) */
     return 1;
+}
+
+/* The frame rate (DESIGN.md decision 11). The game scales its movement by each frame's length
+   (0x447e00 measures it in 1/60 s into 0x58139c, read in some 1,250 places), and was made for the
+   screens of 2002: 60 frames a second unless options.txt's frame_limit says otherwise
+   (off | screen | a rate). Test runs have their own clock and never wait. */
+double port_frame_limit_ms(double ms)
+{
+    return option_str("frame_limit", NULL) ? ms : 1000.0 / 60.0;
 }

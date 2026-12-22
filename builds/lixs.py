@@ -42,6 +42,12 @@ EXTRA_ENTRIES = [
 NOT_ENTRIES = []
 JUMP_TABLES = {}
 NONLOCAL_JUMPS = []
+# the linked-in _except_handler3 [verified: disassembly 0x52df04; pushed with a scope table by the
+# C runtime's and the game's __try functions]: the translator finds the scope tables through it
+SEH_HANDLERS = [0x0052df04]
+# the linked-in __CxxFrameHandler [verified: the 10 `mov eax, FuncInfo; jmp` thunks go to it; none of
+# the FuncInfos (0x575b90 ...) has a catch, only destructors to run while unwinding]
+CXX_FRAME_HANDLERS = [0x0052e0a9]
 
 # Functions the runtime replaces or wraps (hook_<name>; returns 1 if it did the call itself)
 HOOKS = {

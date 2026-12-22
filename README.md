@@ -15,7 +15,10 @@ its translation from it.
   so expect rough edges.
 - The game's own logic runs unchanged: the translated program is the original's code, instruction for
   instruction.
-- Keyboard only for now; controller support, widescreen and settings in the game's own menus are next.
+- Keyboard, or any controller, plugged in at any time (Xbox layout; A and B confirm and go back in menus).
+- Widescreen at the screen's own size (`widescreen = off` in `options.txt` for the original 4:3 picture).
+- 60 frames a second, the rate the game was made around (`frame_limit` in `options.txt` changes it; higher
+  rates can upset the game). Settings in the game's own menus are next.
 - Linux only for now.
 
 ## Building

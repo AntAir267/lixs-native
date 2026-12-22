@@ -151,6 +151,19 @@ LIXS to move onto it for everything but graphics (AntiStatic's docs/MOVING.md).
   call counts, 4 frames) [verified: tools/route_cmp.py work/base/pub1 work/base/at046], although
   the game has 108 sin/cos/atan/log/2^x sites; work/base/at046 is the reference from then on.
   Generated objects now depend on port.h and the toolkit's cpu headers (cpu.h reads port.h).
+- v0.2.66 (2026-12-21; regenerated): the route matches v0.2.46's build exactly (84 hashes, calls,
+  4 frames), at 640x480 and with widescreen at 1280x720 [verified: tools/route_cmp.py]. The
+  build config now names the linked-in _except_handler3 and __CxxFrameHandler (SEH_HANDLERS,
+  CXX_FRAME_HANDLERS), so the exception tables are read: before, none were, and an exception caught
+  by an __except block had no place to go on. The toolkit's shared Direct3D 8 bridge (runtime/d3d8,
+  v0.2.53) replaces runtime/d3d8.c once it has the port_d3d8_backbuffer hook (v0.2.67); branch
+  d3d8-shared tried it.
+  With the handlers named: 6241 functions, 10 C++ and 25 __try tables, the same runtime calls at all
+  84 points on NVIDIA, and on AMD a route identical to v0.2.46's build (84 hashes, calls, 4
+  frames; 640x480 and widescreen) [verified: tools/route_cmp.py].
+- tests/smoke.sh fails on a crash, a hang, a game that draws without going on, or other runtime
+  calls than the reference's; tests/smoke_prove.sh forces both freezes to prove it (2026-12-21).
+  A change that moves the call counts on purpose updates its `want` line.
 - The Vulkan renderer this port inherited (vk_*.c, shaders/, its notes) was removed 2026-11-18: LIXS
   never used it (DXVK is its only path; option renderer = vulkan was never tried) and the toolkit
   will bring its own. The route after the removal matches v0.2.38's run exactly (84 hashes, calls,
@@ -198,7 +211,7 @@ the port's port_pad_send (runtime/port_lixs.c) sends it in the layout the game e
   click button 10 (free for rebinding); A, B or Start skip a film. In menus (the joystick given the
   fixed table: hooks on 0x409e30 / 0x409df0, game.c) A is Return and B Escape, as on a console.
   The keyboard is unchanged and works alongside.
-- Checked (2026-11-23, on a Radeon 890M handheld): tools/route1.sh (keyboard) after the change is
+- Checked (2026-11-23, on an AMD Radeon handheld): tools/route1.sh (keyboard) after the change is
   identical to work/base/at046 (84 hashes, call counts, 4 frames): without LIXS_PAD a --test run
   has no joystick and the hooks change nothing. The same route driven by LIXS_PAD alone (a
   controller plugged in at frame 50, Y for Space, A for Return, a second controller holding the
@@ -252,7 +265,7 @@ screen's size, the 3D is Hor+ (the same vertical view, more at the sides) and th
   pixel-unit 2D is left alone. Checked: the title logo's width/height 2.53 at 16:9 and 16:10 as at
   640x480 (2.53); the clapperboard (3D) in proportion; cutscene bars and subtitles across the
   screen; the star wipe and its blackout cover the whole screen (frames 3440, 3480, 3510).
-- Route checks (2026-11-24, Radeon 890M, tools/route1.sh): widescreen off (and the --test
+- Route checks (2026-11-24, an AMD Radeon, tools/route1.sh): widescreen off (and the --test
   default) matches main's build exactly (84 hashes, call counts, 4 frames); main's build itself no
   longer matches work/base/at046's memory hashes from frame 50 on (call counts and frames do), so
   the hashes drifted outside this change [guess: not traced]. Widescreen on at 1280x720 and
@@ -269,6 +282,24 @@ screen's size, the 3D is Hor+ (the same vertical view, more at the sides) and th
 - Not checked: the game's PDA, HUD while driving and other zones (the route has no HUD on screen),
   the films (they use the same 2D path [guess: pillarboxed]), the mouse (the game is played with
   keys and pad), real-time full-screen and windowed runs, the Deck, and NVIDIA.
+
+### 11. Frame rate: 60 (2026-12-21)
+- The game's clock is each frame's length: 0x447e00 measures it with QueryPerformanceCounter in
+  1/60 s, averages it and keeps it at 0x58139c, which some 1,250 places read [verified: disassembly,
+  xrefs]. It has no limit of its own, and our vsync let it run at the screen's rate.
+- The jet-ski race goes white at high rates, as players of the original report. Reproduced
+  [verified: work/fps, frame dumps]: LIXS_POKE="581278=58134c,58127c=58c1e0" puts the jet-ski level
+  (4 in the level table at 0x581270) in the first level's place; at the race's start 60 and 165 fps
+  (LIXS_TEST_FPS) draw it and 480 fps goes white for good, only the HUD left. Driven for 33 s
+  (Right Shift held) at 60, 90, 120, 144, 165, 240 and 360: white from the start at 360 only; the
+  races differ from rate to rate at all of them. The code that breaks is not traced.
+- So the port holds 60 fps (port_lixs.c port_frame_limit_ms) unless options.txt's frame_limit says
+  otherwise (off, screen or a rate). Higher rates have to come from drawn in-between frames, with the
+  game's own step at 60. Checked: three real-time runs of the route at 60.0 fps, no hang; the
+  --test route the same as before (84 hashes, calls, frames).
+- Music freezing at track changes (reported for the original): not found by reading. dmusic8.c has
+  one lock and calls nothing out under it; the game's stream threads take the mutex 0x60cf28 before
+  their critical sections, as its other callers do, and are joined only at shutdown.
 
 ## Progress
 
@@ -294,8 +325,7 @@ screen's size, the 3D is Hor+ (the same vertical view, more at the sides) and th
     thread still used the old one (crash in CreateTexture). Real runs now list the fixed 16- and
     32-bit modes as --test runs do (d3d8.c fixed_modes).
   - The COM object table was realloc'd under a lock but read without one (now the toolkit's).
-  - Uncapped (vsync off) it runs at 500-800 fps; the game may have high-frame-rate bugs as LEGO
-    Island 2 did: to check.
+  - Uncapped (vsync off) it runs at 500-800 fps; the game has high-frame-rate bugs (decision 11).
   - Full screen (the default) stretches the 640x480 picture to the screen: 4:3 stretched until
     the resolution / widescreen work.
 

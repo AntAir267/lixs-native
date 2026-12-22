@@ -18,8 +18,7 @@
   "started": "2026-11-06",
   "help": [
     "Play-testing the whole game",
-    "Controller support",
-    "Widescreen and resolution options"
+    "Settings in the game's own menus"
   ],
   "tags": [
     "vulkan",
@@ -33,5 +32,5 @@
       "link": "https://github.com/AntAir267"
     }
   ],
-  "notes": "Plays from the menus through the first stunt and free roam on Linux and the Steam Deck, keyboard only for now. Bring your own copy of the game."
+  "notes": "Plays from the menus through the first stunt and free roam on Linux and the Steam Deck, with controllers and widescreen, at 60 frames a second. Bring your own copy of the game."
 }

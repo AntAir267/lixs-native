@@ -690,6 +690,14 @@ static uint32_t buffer_lock(CPU *c, int vi_lock, int vi_desc)
     }
     if (off > e->size) off = e->size;
     if (!len || off + len > e->size) len = e->size - off;
+    /* A plain lock (no DISCARD, NOOVERWRITE or READONLY) covers the whole buffer: on Windows the
+       pointer is the buffer's own memory, so bytes written past the range asked for count
+       (another game relies on it; the toolkit's d3d8.c does the same) */
+    uint32_t want = off;
+    if (!(flags & (D3DLOCK_DISCARD | D3DLOCK_NOOVERWRITE | D3DLOCK_READONLY))) {
+        off = 0;
+        len = e->size;
+    }
     BYTE *hp = NULL;
     uint32_t r = (uint32_t)((HRESULT (*)(void *, UINT, UINT, BYTE **, DWORD))VT(self)[vi_lock])(self, off, len, &hp, flags);
     if ((int32_t)r < 0 || !hp) {
@@ -701,7 +709,7 @@ static uint32_t buffer_lock(CPU *c, int vi_lock, int vi_desc)
     if (e->nlocks < 4)
         e->locks[e->nlocks] = (typeof(e->locks[0])){off, (flags & D3DLOCK_READONLY) ? 0 : len, hp};
     e->nlocks++;
-    W32(ARG(3), e->shadow + off);
+    W32(ARG(3), e->shadow + want);
     return r;
 }
 
