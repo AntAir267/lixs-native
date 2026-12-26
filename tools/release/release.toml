@@ -1,0 +1,69 @@
+# LEGO Island Xtreme Stunts' release, for the AntTools packager (release/README.md)
+name = "lixs-recompiled"
+title = "LEGO Island Xtreme Stunts Recompiled"
+comment = "The 2002 stunt adventure, rebuilt from your own copy"
+categories = "Game;"
+wm_class = "lixs-native"
+file_stem = "LEGO_Island_Xtreme_Stunts_Recompiled"
+version_file = "tools/release/VERSION"
+icon = "assets/icon.png"
+glibc = "2.38"
+smoke_image = "24.04"
+smoke_gpu = true
+kit = 4
+hook = "tools/release/build.sh"
+ffmpeg = ["--enable-decoder=mpeg1video,mp2,mp2float", "--enable-demuxer=mpegps,mpegvideo", "--enable-parser=mpegvideo,mpegaudio",
+          "--enable-protocol=file", "--enable-swscale", "--enable-swresample", "--disable-avdevice", "--disable-avfilter"]
+parts = ["python", "capstone", "zig", "sdl3"]
+stubs = ["libz.so.1"]
+game_manifest = "tools/release/files.manifest"
+never = ["*.exe", "*.dll", "*.mpg", "*.BMB", "*.ABD", "*.sgt", "gen/*", "*.spv", "*.pyc"]
+user_env = "LIXS_USER"
+env_prefix = "LIXS_"
+setup = ["--setup-from", "{game}", "--no-launch"]
+built = "bin/lixs"
+setup_minutes = 20
+
+[launcher]
+about = "LEGO Island Xtreme Stunts, rebuilt for today's computers. It needs your own copy of the PC game, the 2005 rerelease disc: this copies the game from it, checks it and builds the port, once, on this computer."
+hint = "Show it the disc, a disc image (.iso), or a folder with the disc's files."
+user = "lixs-native"
+need = ["Game.exe", "CD/LIXS/cd/fmv/Outro.mpg"]
+find = ["xtreme stunts", "lixs"]
+file_label = "Choose the disc image (.iso)"
+file_types = "iso"
+folder_label = "Choose the disc or a folder"
+manifest = "tools/release/files.manifest"
+steps = [["translating it to C, on this computer (about a minute)", "tools/recomp.py", "{game}", "{bundle}/builds/lixs.py", "{build}/gen"]]
+same = [["FUNCS_SHA256", "{build}/gen/funcs.h"]]
+compile = ["{build}/gen/*.c"]
+cflags = ["-std=gnu11", "-O2", "-w", "-DCPU_FAST_MEM", "-fno-strict-aliasing", "-frounding-math", "-fno-omit-frame-pointer", "-fPIE",
+          "-I", "{bundle}/include", "-I", "{build}/gen"]
+copy = [["lib/*.so.*", "bin/lib"]]
+program = "bin/lixs"
+run = ["--window", "--user", "{user}", "--game", "{game}", "--logfile", "{user}/last-run.log"]      # (--window: with any argument the program is a test run without one; it still starts full screen)
+
+[smoke]
+cmd = ["tools/release/smoke.sh"]
+log = "work/smoke/route/user/lixs_d3d9.log"
+expect = "Found device: "
+refuse = "Creating device:\\n.*llvmpipe"
+env = { SMOKE_BIN = "{bin}", GAME = "{user}/game" }
+pass = ["SDL_VIDEODRIVER"]            # (the clean box gets only the variables named)
+minutes = 20
+[relaunch]
+args = ["--test", "--frames", "120", "--user", "{user}/relaunch"]
+env = { SDL_VIDEODRIVER = "offscreen" }
+minutes = 5
+
+[licences.game]
+copy = [{ from = "LICENSE", as = "LICENSE" }, { from = "CREDITS.md", as = "CREDITS.md" },
+        { from = "third_party/antistatic/LICENSE", as = "AntiStatic-LICENSE.txt" }]
+also = ["dmusic-LICENSE.txt"]
+claims = ["lib/libruntime.a", "lib/LINK", "include/", "builds/", "tools/", "FUNCS_SHA256", "VERSION"]
+[licences.sdl3]
+claims = ["lib/libSDL3.so.0"]
+also = ["SDL3-LICENSE.txt"]
+[licences.dxvk]
+claims = ["lib/libdxvk_d3d8.so.0", "lib/libdxvk_d3d9.so.0"]
+also = ["DXVK-LICENSE.txt", "dxbc-spirv-LICENSE.txt", "libdisplay-info-LICENSE.txt", "SPIRV-Headers-LICENSE.txt", "Vulkan-Headers-LICENSE.md", "libstdc++-copyright.txt"]

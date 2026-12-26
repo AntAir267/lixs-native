@@ -7,6 +7,6 @@
   AntiStatic's patches.
 - [SDL](https://libsdl.org) 3 (zlib licence): windows, input, sound.
 - [FFmpeg](https://ffmpeg.org) (LGPL, linked as the system's shared libraries): the films.
-- `runtime/d3d8.c` (the Direct3D 8 bridge to DXVK) and `runtime/video.c` (DirectShow) come from the
+- `runtime/video.c` (DirectShow) comes from the
   maintainer's earlier ports in the same line (1NSANE, Hard Truck 2, Enter the Matrix), all Unlicense.
 - LEGO Island Xtreme Stunts belongs to its owners. Nothing of the game is in this repository.

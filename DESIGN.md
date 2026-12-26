@@ -155,15 +155,31 @@ LIXS to move onto it for everything but graphics (AntiStatic's docs/MOVING.md).
   4 frames), at 640x480 and with widescreen at 1280x720 [verified: tools/route_cmp.py]. The
   build config now names the linked-in _except_handler3 and __CxxFrameHandler (SEH_HANDLERS,
   CXX_FRAME_HANDLERS), so the exception tables are read: before, none were, and an exception caught
-  by an __except block had no place to go on. The toolkit's shared Direct3D 8 bridge (runtime/d3d8,
-  v0.2.53) replaces runtime/d3d8.c once it has the port_d3d8_backbuffer hook (v0.2.67); branch
-  d3d8-shared tried it.
+  by an __except block had no place to go on.
   With the handlers named: 6241 functions, 10 C++ and 25 __try tables, the same runtime calls at all
   84 points on NVIDIA, and on AMD a route identical to v0.2.46's build (84 hashes, calls, 4
   frames; 640x480 and widescreen) [verified: tools/route_cmp.py].
+- v0.2.67 (2026-12-21; not regenerated for it): the toolkit's shared Direct3D 8 bridge (runtime/d3d8)
+  replaces the port's own d3d8.c, d3d8_bridge.h and tools/d3d8gen.py; port.h sets
+  PORT_D3D8_FIXED_MODES 1, and widescreen.c's port_d3d8_backbuffer is the toolkit's hook now. The
+  route matches the released v0.2.66 build exactly (84 hashes, calls, 4 frames) at 640x480 and with
+  widescreen, with option test_card = real, and the smoke test passes on NVIDIA [verified:
+  tools/route_cmp.py, tests/smoke.sh]. Without it, --test runs
+  name a fixed test card, so memory hashes differ from older runs; calls and frames don't.
+- v0.2.68 (2026-12-22; no regenerate needed): DXVK rebuilt with the shader-cache patch
+  (third_party/README.md), so two running copies can't damage its shader cache. LIXS stores no
+  shaders there (its cache files are empty: fixed-function drawing). The route matches the released
+  build exactly (84 hashes, calls, 4 frames) at 640x480 and with widescreen, the two run side by side
+  in one cache folder, and again with a damaged cache, which DXVK threw away [verified:
+  tools/route_cmp.py, DXVK's log]; the smoke test passes on NVIDIA.
+- v0.2.70 (2026-12-25; rebuilt, no regenerate needed): its fixes are for programs that catch C++
+  exceptions (Game.exe has no catch) and for the Direct3D 7 renderer.
 - tests/smoke.sh fails on a crash, a hang, a game that draws without going on, or other runtime
   calls than the reference's; tests/smoke_prove.sh forces both freezes to prove it (2026-12-21).
-  A change that moves the call counts on purpose updates its `want` line.
+  It wants the exact calls from frame 3500 to 4200, and about the reference's before: a copy in
+  another folder made 7 more before frame 3500 (2026-12-22; not the length of the
+  --user path, tested; cause unknown). A change that moves
+  the counts on purpose updates its `want` and `before` lines.
 - The Vulkan renderer this port inherited (vk_*.c, shaders/, its notes) was removed 2026-11-18: LIXS
   never used it (DXVK is its only path; option renderer = vulkan was never tried) and the toolkit
   will bring its own. The route after the removal matches v0.2.38's run exactly (84 hashes, calls,
@@ -254,6 +270,17 @@ screen's size, the 3D is Hor+ (the same vertical view, more at the sides) and th
   the x column of both by 1/k (k = the size's aspect / (4/3)). 0x40a360 builds the corner and
   per-pixel steps the culling planes (0x418aa0) and picking use: widened by k about the centre
   (objects at the new sides are drawn, not culled: frame dumps 880, 2300, 4190).
+- The 2D's size (2026-12-25, replaces laying it out at the playing size) [verified: disassembly;
+  tests/sizes.sh at 640x480, 1280x720, 1920x1080, 1280x800, 2560x1600, 1280x1024, 2560x1080]: the game
+  lays bars, subtitles, prompts and the HUD out from a table with a row per known screen (0x4b1df0; the
+  row by width, 0x4b2150). At other widths (1920x1080) they were 640x480's, small in the middle; at its
+  own large sizes the text stayed small and subtitles were cut (1280x1024) or missing (1280x720). Now it
+  is always laid out 480 high and as wide as the screen's shape, and scaled up by the game's own ratio
+  (0x404880): bars and wipes reach every edge, the speed dial sits in the screen's corner. Dead end:
+  1280 wide as the layout's size (it copies the poor large rows).
+- The 2D's queue lost its first strip whenever its buffer started over (it discards twice): black or
+  stretched letters for one frame, at any size. Fixed in the port (widescreen.c, queue_strip). The
+  smoke test's call counts were recorded again for it; the route's pictures are the same.
 - The 2D [verified: disassembly of 0x4053a0, 0x405650, 0x405ae0; logs and frame dumps]: all of it
   (title, menu panels, text, subtitles, wipes, films through 0x40a700) goes through one queue,
   drawn with constants c[0] (0x578710) and a viewport that 0x405ae0 sets through 0x412aa0
@@ -328,6 +355,19 @@ screen's size, the 3D is Hor+ (the same vertical view, more at the sides) and th
   - Uncapped (vsync off) it runs at 500-800 fps; the game has high-frame-rate bugs (decision 11).
   - Full screen (the default) stretches the 640x480 picture to the screen: 4:3 stretched until
     the resolution / widescreen work.
+
+### Release package (2026-12-25)
+- tools/release/ holds what the AntTools packager needs: release.toml, build.sh (its hook), smoke.sh
+  (the route, on the program that setup built), files.manifest (sizes and SHA-256 of the 3,005 files
+  setup takes from the 2005 rerelease disc), VERSION and NOTES.md (the release text). assets/icon.png is
+  our own drawing. The download holds the translator, a compiler and the runtime; setup translates and
+  builds the player's own Game.exe on their PC. No release yet.
+- The click-through (tests/setup_window.py: the setup window by mouse, the disc's image in Downloads,
+  Play, a new game by keyboard to the island after the first stunt) found three faults the route can't see
+  [verified: its pictures and last-run.log]: Play started the game without a window (release.toml's `run`
+  needs --window: with any argument the program is a test run); the 2D was small in the middle at
+  1600x900 (decision 10); and the game opened in a window, not
+  full screen: the default had been lost in the move onto AntiStatic (port.h PORT_DEFAULT_DISPLAY).
 
 ### Next
 1. A play report (frame rate when focused, controls, sound); hear the ambiences' ends.

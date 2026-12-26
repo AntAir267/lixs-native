@@ -22,3 +22,10 @@
 /* DirectMusic 8 (runtime/music/dmusic8.c): segments are matched by their bytes against the .sgt
    files under this folder (zone folders reuse file names with different contents) */
 #define PORT_DMUSIC_SEARCH_DIR "D:\\LIXS\\CD"
+/* Direct3D 8 (the toolkit's runtime/d3d8): the fixed mode list in real runs too. The game asks for
+   640x480 R5G6B5 and, when the list lacks it, takes the nearest mode and rebuilds its device from
+   its loading thread while the main thread still uses the old one (a crash at the first
+   CreateTexture after it [verified: a real-time run with only the desktop's 3840x2160 listed]) */
+#define PORT_D3D8_FIXED_MODES 1
+/* full screen unless options.txt says display = window (Alt+Enter switches) */
+#define PORT_DEFAULT_DISPLAY "fullscreen"

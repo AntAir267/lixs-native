@@ -71,6 +71,12 @@ HOOKS = {
     # the 2D's shader constants and viewport (no arguments) and SetViewport's wrapper (cdecl:
     # D3DVIEWPORT8 *) [verified: disassembly of 0x405650, 0x405ae0]
     0x00405ae0: 'ws_2d_view', 0x00412aa0: 'ws_viewport',
+    # the 2D's list of screen to unit ratios (cdecl: num, den) [verified: disassembly of 0x404ee0]
+    0x00404880: 'ws_2d_ratio',
+    # the layout table's rows (cdecl: width, height, row, player) [verified: disassembly of 0x4b1d30]
+    0x004b1df0: 'ws_2d_row',
+    # a strip added to the 2D's queue (cdecl: texture, vertices, count, mode)
+    0x004053a0: 'queue_strip',
 }
 
 # the CRT's _ftol (Ghidra's FID: __ftol), done in place by the generated code

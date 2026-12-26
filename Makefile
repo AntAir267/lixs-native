@@ -13,7 +13,7 @@ DXVK ?= third_party/dxvk-native
 DXVK_INC = -I$(DXVK)/include/dxvk
 # AntiStatic (third_party/antistatic, a submodule pinned at a release tag): the translator, the CPU
 # core, the Windows layer, DirectMusic 8 and its engine; runtime/ holds only this game's own files
-# (port.h, its hooks, the Direct3D 8 bridge and renderer, the films)
+# (port.h, its hooks, the films); the Direct3D 8 bridge is the toolkit's too (runtime/d3d8)
 TK = third_party/antistatic
 TK_INC = -I$(TK)/runtime/win32 -I$(TK)/runtime/cpu -I$(TK)/runtime/rewrite
 CFLAGS_COMMON = -std=gnu11 -g -fno-strict-aliasing -frounding-math -fno-omit-frame-pointer -Iruntime $(TK_INC) -Igen -I$(SDL3)/include
@@ -22,7 +22,8 @@ CFLAGS_RT = $(CFLAGS_COMMON) -O2 -Wall -Wextra -Wno-unused-parameter -Wno-format
 LDFLAGS = -rdynamic -L$(SDL3)/lib -Wl,-rpath,'$$ORIGIN/lib' -lSDL3 -pthread -lm -ldl -lz $(shell pkg-config --libs libavformat libavcodec libswresample libswscale libavutil)
 
 RT_SRC = $(wildcard runtime/*.c)
-TK_SRC = $(wildcard $(TK)/runtime/win32/*.c) $(TK)/runtime/cpu/fpu.c $(wildcard $(TK)/runtime/rewrite/*.c) $(TK)/runtime/music/dmusic8.c
+TK_SRC = $(wildcard $(TK)/runtime/win32/*.c) $(TK)/runtime/cpu/fpu.c $(wildcard $(TK)/runtime/rewrite/*.c) $(TK)/runtime/music/dmusic8.c \
+         $(TK)/runtime/d3d8/d3d8.c
 TK_HDR = $(wildcard $(TK)/runtime/*/*.h)
 # the hand-written C replacing translated functions (runtime/decomp/, DESIGN.md decision 11)
 DC_SRC = $(wildcard runtime/decomp/*.c)
@@ -61,13 +62,15 @@ build/obj/at_music_%.o: $(TK)/runtime/music/%.c runtime/port.h $(TK_HDR) gen/fun
 build/obj/dc_%.o: runtime/decomp/%.c runtime/decomp/*.h runtime/*.h gen/funcs.h | build/obj
 	$(CC) $(CFLAGS_RT) -Iruntime -ffp-contract=off -c $< -o $@
 
-# the Direct3D 8 bridge: DXVK's headers for the types, wrappers generated from its d3d8.h
-gen/d3d8_gen.c gen/d3d8_gen.h: tools/d3d8gen.py $(DXVK)/include/dxvk/d3d8.h
-	$(PY) tools/d3d8gen.py $(DXVK)/include/dxvk/d3d8.h gen/d3d8_gen.c
-build/obj/rt_d3d8.o: runtime/d3d8.c runtime/*.h $(TK_HDR) gen/d3d8_gen.h gen/funcs.h | build/obj
-	$(CC) $(CFLAGS_RT) $(DXVK_INC) -Wno-unused-function -c $< -o $@
+# the Direct3D 8 bridge: the toolkit's (runtime/d3d8, its README), DXVK's headers for the types,
+# wrappers generated from its d3d8.h
+D3D8_INC = -I$(TK)/runtime/d3d8 $(DXVK_INC)
+gen/d3d8_gen.c gen/d3d8_gen.h: $(TK)/tools/d3d8/d3d8gen.py $(DXVK)/include/dxvk/d3d8.h
+	$(PY) $(TK)/tools/d3d8/d3d8gen.py $(DXVK)/include/dxvk/d3d8.h gen/d3d8_gen.c
+build/obj/at_d3d8_%.o: $(TK)/runtime/d3d8/%.c runtime/port.h $(TK_HDR) gen/d3d8_gen.h gen/funcs.h | build/obj
+	$(CC) $(CFLAGS_RT) $(D3D8_INC) -Wno-unused-function -c $< -o $@
 build/obj/rt_d3d8_gen.o: gen/d3d8_gen.c runtime/*.h $(TK_HDR) gen/d3d8_gen.h | build/obj
-	$(CC) $(CFLAGS_RT) $(DXVK_INC) -Wno-unused-function -c $< -o $@
+	$(CC) $(CFLAGS_RT) $(D3D8_INC) -Wno-unused-function -c $< -o $@
 
 # the shared libraries beside the program (its rpath is $$ORIGIN/lib)
 build/lib/%: $(SDL3)/lib/% | build/obj
