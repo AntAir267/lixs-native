@@ -21,7 +21,21 @@ its translation from it.
   rates can upset the game). Settings in the game's own menus are next.
 - Linux only for now.
 
+## Playing
+
+Get the AppImage from the [releases page](https://github.com/AntAir267/lixs-native/releases). It is an early alpha
+that hardly anyone has played: the page says what works and what nobody has tried, saving included. It needs a
+64-bit PC, Linux from 2024 or later (glibc 2.38) and a graphics driver DXVK can use.
+
+1. Make the AppImage executable (in its properties, or `chmod +x`) and open it.
+2. The first time, show it your copy of the game: the 2005 rerelease disc, an image of it (.iso) or a folder with
+   its files. It checks the files, copies them, then translates and compiles the game on your computer, once.
+3. After that it opens the game straight away.
+
 ## Building
+
+This is for working on the port; playing needs none of it.
+
 
 You need: gcc, make, cmake (for SDL3), meson and ninja (for DXVK), Python 3 with `capstone` (5.x), the Vulkan
 headers and loader, zlib, and FFmpeg's development libraries (libavformat, libavcodec, libswscale,

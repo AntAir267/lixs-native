@@ -18,6 +18,11 @@ from start to finish. Please report what breaks.
 
 Setup takes about a minute on a fast PC, longer on a slow one, and needs no internet.
 
+## Setting it up
+Download the AppImage, make it executable (in the file's properties, or `chmod +x`) and open it. The first
+time, show it your copy of the game: it checks the files, copies them and builds the game, once. After that
+it starts the game.
+
 ## What works in the test runs
 - The main menu, starting a new game, the intro, the first stunt and arriving on the island after it.
 - The first half minute of the jet-ski race, which the test started directly rather than by playing up to it.

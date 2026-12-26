@@ -361,7 +361,8 @@ screen's size, the 3D is Hor+ (the same vertical view, more at the sides) and th
   (the route, on the program that setup built), files.manifest (sizes and SHA-256 of the 3,005 files
   setup takes from the 2005 rerelease disc), VERSION and NOTES.md (the release text). assets/icon.png is
   our own drawing. The download holds the translator, a compiler and the runtime; setup translates and
-  builds the player's own Game.exe on their PC. No release yet.
+  builds the player's own Game.exe on their PC. First release:
+  v0.1.0-alpha, 2026-12-25 (Linux AppImage, pre-release).
 - The click-through (tests/setup_window.py: the setup window by mouse, the disc's image in Downloads,
   Play, a new game by keyboard to the island after the first stunt) found three faults the route can't see
   [verified: its pictures and last-run.log]: Play started the game without a window (release.toml's `run`
