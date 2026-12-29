@@ -88,8 +88,37 @@ static int hook_input_read_fn(CPU *c)
     return 1;
 }
 
+/* LIXS_LEVEL=N (tests): the first level run is number N of the game's table (0x581270: a name and functions each).
+   0x447c20 (cdecl: functions) runs one; its number is at 0x5811d8 and in switch 0x1c [verified: disassembly
+   and decompile of 0x447140, its caller]. */
+#define LEVELS 0x581270u
+static int hook_level_run_fn(CPU *c)
+{
+    static int first = 1;
+    const char *e = first ? getenv("LIXS_LEVEL") : NULL;
+    first = 0;
+    int n = e ? atoi(e) : 0;
+    if (n > 0 && n < 13) {
+        W32(c->esp + 4, R32(LEVELS + 8 * (uint32_t)n + 4));
+        W32(0x5811d8, (uint32_t)n);
+        W32(0x628080 + 4 * 0x1c, (uint32_t)n);
+        LOG(LOG_ALWAYS, "level %d first: %s", n, gstr(R32(LEVELS + 8 * (uint32_t)n)));
+    }
+    return 0;
+}
+
+void film_init(void);
+
 void game_init(void)
 {
+    hook_level_run = hook_level_run_fn;
+    film_init();
+    /* The game makes its registry key at the start and only stores values in it later. The registry
+       knows a key by its values, so one is put there now: without it nothing the game stores is kept,
+       and the car race, which stores IAmAZ06Artist = 1 and reads it back, leaves out every building
+       and stretch of land beside the road (0x4cf71b). */
+#define GAME_KEY "HKLM\\Software\\LEGO Interactive\\Island Xtreme Stunts"
+    if (!settings_has(GAME_KEY, "")) settings_put(GAME_KEY, "", 1, "", 1);
     hook_game_assert = hook_game_assert_fn;
     hook_input_bind = hook_input_bind_fn;
     hook_input_read = hook_input_read_fn;

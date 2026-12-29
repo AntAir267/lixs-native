@@ -615,6 +615,19 @@ static void classes_init(void)
           bv_GetVideoPaletteEntries, bv_GetCurrentImage, bv_IsUsingDefaultSource, bv_IsUsingDefaultDestination);
 }
 
+/* a file's whole soundtrack, for the films shown on a texture (film.c); 0 if it can't be read */
+int video_sound(const char *host, int16_t **pcm, uint32_t *frames, int *channels, int *rate, double *ms)
+{
+    Graph g = {0};
+    int ok = decode_file(&g, host);
+    *pcm = g.pcm;
+    *frames = g.frames;
+    *channels = g.channels;
+    *rate = g.rate;
+    *ms = g.duration / 1e4;
+    return ok;
+}
+
 /* For ole32.c's CoCreateInstance: CLSID_FilterGraph {e436ebb3-524f-11ce-9f53-0020af0ba770} with
    any of its interfaces; REGDB_E_CLASSNOTREG for any other class */
 uint32_t video_cocreate(uint32_t clsid, uint32_t iid, uint32_t ppv)

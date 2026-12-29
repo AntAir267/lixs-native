@@ -77,6 +77,13 @@ HOOKS = {
     0x004b1df0: 'ws_2d_row',
     # a strip added to the 2D's queue (cdecl: texture, vertices, count, mode)
     0x004053a0: 'queue_strip',
+    # the films shown on a texture (runtime/film.c) [verified: disassembly of 0x40aca0-0x40b42c, their callers]
+    0x0040aca0: 'film_open', 0x0040b3c0: 'film_run', 0x0040b3e0: 'film_stop', 0x0040b400: 'film_ended',
+    0x0040b420: 'film_rewind', 0x0040b380: 'film_close',
+    # the frame clock, once a frame (no arguments) [verified: disassembly of 0x447340]
+    0x00447e00: 'film_frame',
+    # a level's run (cdecl: functions), for LIXS_LEVEL
+    0x00447c20: 'level_run',
 }
 
 # the CRT's _ftol (Ghidra's FID: __ftol), done in place by the generated code

@@ -328,6 +328,21 @@ screen's size, the 3D is Hor+ (the same vertical view, more at the sides) and th
   one lock and calls nothing out under it; the game's stream threads take the mutex 0x60cf28 before
   their critical sections, as its other callers do, and are joined only at shutdown.
 
+### 12. The films inside scenes, and the registry key (2026-12-27, from the first player's report)
+- **Films on a texture.** After a stunt's award the director shows its "rushes" on the Blue Room's screen,
+  and the pizza house has films too (z77blu/Rushes, z15phf/FMV: MPEG-1, 256x256). The game builds a
+  DirectShow graph of its own for them (splitter 336475d0, a renderer of its own) and checks no result, so
+  without that graph Run (0x41a190) went through a null IMediaControl and the game stopped [verified: the
+  player's log and the disassembly]. runtime/film.c replaces the seven functions round it (open 0x40aca0, run
+  0x40b3c0, stop 0x40b3e0, ended 0x40b400, rewind 0x40b420, close 0x40b380, and 0x447e00 once a frame):
+  FFmpeg decodes, the picture is copied into the game's texture. Silent under --test.
+- **Empty registry keys.** The game creates its key at the start and stores values in it later. AntiStatic
+  (v0.2.72 and older) knows a key only by its values, so the created key was gone and every store failed. The
+  car race stores IAmAZ06Artist = 1 when it is missing, reads it back, and on 0 swaps every roadside scenery
+  package for "nothing.pge" (0x4cf71b): no buildings and no land by the road. game_init puts an empty default
+  value in the key.
+- LIXS_LEVEL=N starts the game at level N of its table (0x581270); tests/level.sh does so by name.
+
 ## Progress
 
 ### 2026-11-06: first runs
